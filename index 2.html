@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>Snuskonto</title>
+<meta name="claude:search" content="Ein Snus-Zähler als Handy-App: ein grosser runder Knopf in Minzgrün, bei jedem Tippen steigt der Betrag in Schweizer Franken um 40 Rappen. Zeigt Dosen-Fortschritt, Tages-, Wochen- und Monatsstatistik, ein 14-Tage-Balkendiagramm, die Zeit seit dem letzten Snus, eine Jahreshochrechnung und was man sich stattdessen hätte kaufen können. Dunkles Design mit Frost-Animation, ähnlich einem Ausgaben-Tracker oder Klick-Zähler.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Snuskonto">
+<meta name="theme-color" content="#071211">
+<link rel="apple-touch-icon" id="ati" href="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#071211;--card:#0f1e1c;--line:#1c3330;--ink:#eafaf6;--mute:#86a9a2;--mint:#3ee6b5;--ice:#b8fff0;--ash:#55736d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 Sora,system-ui,-apple-system,sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-user-select:none;user-select:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 24px) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.wrap{max-width:520px;margin:0 auto;padding:0 18px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 0 4px}
+header h1{font-size:18px;font-weight:800;margin:0;letter-spacing:-.01em}
+header h1 span{color:var(--mint)}
+.icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line)}
+.hero{text-align:center;padding:10px 0 0}
+.hero small{color:var(--mute);font-size:14px}
+.total{font-size:clamp(44px,14vw,64px);font-weight:800;line-height:1.05;letter-spacing:-.03em;margin:4px 0 2px}
+.total i{font-style:normal;font-size:.42em;color:var(--mute);font-weight:600;margin-right:6px;vertical-align:.55em}
+.sub{color:var(--mute);font-size:15px}
+.sub b{color:var(--ink)}
+</style>
+<div class="wrap">
+<header>
+  <h1>Snus<span>konto</span></h1>
+  <button class="icon" id="openSet" aria-label="Einstellungen">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+<section class="hero">
+  <small>Total für Snus</small>
+  <div class="total num"><i>CHF</i><span id="total">0.00</span></div>
+  <div class="sub num">Heute <b id="todayN">0</b> Stück · <b id="todayC">CHF 0.00</b></div>
+</section>
+</div>
+
+<style>
+.stage{position:relative;height:min(66vw,310px);display:grid;place-items:center;margin:14px 0 6px}
+.ring{position:absolute;width:min(64vw,276px);aspect-ratio:1;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .tr{stroke:#14302b}
+.ring .pr{stroke:var(--mint);stroke-linecap:round;transition:stroke-dashoffset .5s;filter:drop-shadow(0 0 6px rgba(62,230,181,.6))}
+.btn{position:relative;width:min(54vw,232px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 35%,#16332e,#0a1816 70%);border:1px solid #1f4440;box-shadow:0 0 60px -10px rgba(62,230,181,.35),inset 0 -10px 30px rgba(0,0,0,.6);display:grid;place-items:center;transition:transform .12s}
+.btn:active{transform:scale(.95)}
+.btn.hit{animation:pulse .6s}
+@keyframes pulse{0%{box-shadow:0 0 90px 10px rgba(62,230,181,.75),inset 0 -10px 30px rgba(0,0,0,.6)}100%{box-shadow:0 0 60px -10px rgba(62,230,181,.35),inset 0 -10px 30px rgba(0,0,0,.6)}}
+.pouch{width:50%;height:auto;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-3deg)}}
+.btn b{position:absolute;bottom:17%;font-size:13px;font-weight:600;color:var(--mute)}
+.frost{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--ice);box-shadow:0 0 10px var(--mint);pointer-events:none;animation:burst 1.2s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.plus{position:absolute;font-weight:800;font-size:26px;color:var(--ice);pointer-events:none;animation:up 1.1s ease-out forwards;text-shadow:0 0 18px rgba(62,230,181,.8)}
+@keyframes up{from{transform:translateY(0);opacity:1}to{transform:translateY(-90px);opacity:0}}
+.can{text-align:center;font-size:14px;color:var(--mute);margin:0}
+.can b{color:var(--mint)}
+.since{text-align:center;color:var(--mute);font-size:14px;margin:2px 0 4px}
+.since b{color:var(--ink);font-weight:600}
+.undo{display:block;margin:6px auto 0;padding:10px 18px;min-height:44px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--mute)}
+.undo:disabled{opacity:.35}
+</style>
+<div class="wrap">
+<div class="stage" id="stage">
+  <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pr" id="ring" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg>
+  <button class="btn" id="hitBtn" aria-label="Snus erfassen">
+    <svg class="pouch" viewBox="0 0 120 80" aria-hidden="true">
+      <rect x="8" y="10" width="104" height="60" rx="28" fill="#f2fbf8"/>
+      <rect x="8" y="10" width="104" height="60" rx="28" fill="none" stroke="#cfe9e2" stroke-width="3" stroke-dasharray="3 5"/>
+      <path d="M30 32c10-6 22 6 32 0s20-6 28 0" fill="none" stroke="#3ee6b5" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+      <path d="M30 46c10-6 22 6 32 0s20-6 28 0" fill="none" stroke="#3ee6b5" stroke-width="4" stroke-linecap="round" opacity=".3"/>
+    </svg>
+    <b>Tippen pro Snus</b>
+  </button>
+</div>
+<p class="can num" id="can">Dose <b>1</b> · 0 / 20</p>
+<p class="since" id="since">Noch kein Snus erfasst</p>
+<button class="undo" id="undo" disabled>Letzten rückgängig machen</button>
+</div>
+
+<style>
+h2{font-size:15px;font-weight:600;color:var(--mute);margin:28px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.tile small{display:block;color:var(--mute);font-size:13px}
+.tile strong{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.2;margin-top:2px}
+.tile span{font-size:13px;color:var(--mute)}
+.tile.hot strong{color:#ff8a6b}
+</style>
+<div class="wrap">
+<h2>Übersicht</h2>
+<div class="grid num" id="tiles"></div>
+</div>
+
+<style>
+.chart{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 12px 10px}
+.bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;align-items:end;height:130px}
+.bar{position:relative;background:#1d3a35;border-radius:6px 6px 3px 3px;min-height:3px;transition:height .4s}
+.bar.now{background:linear-gradient(var(--ice),var(--mint))}
+.bar em{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--mute)}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;margin-top:6px;text-align:center;font-size:11px;color:var(--ash)}
+.days .now{color:var(--mint);font-weight:600}
+.proj{margin-top:10px;background:linear-gradient(135deg,#0b2a24,#0a1a17);border:1px solid #1f4a41;border-radius:18px;padding:16px}
+.proj small{color:#8fd6c2;font-size:13px}
+.proj strong{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--mint)}
+.proj p{margin:2px 0 0;font-size:14px;color:#a6c7bf}
+</style>
+<div class="wrap">
+<h2>Letzte 14 Tage</h2>
+<div class="chart">
+  <div class="bars num" id="bars"></div>
+  <div class="days" id="days"></div>
+</div>
+<div class="proj num">
+  <small>Hochrechnung bei deinem Tempo (Ø 7 Tage)</small>
+  <strong id="projY">CHF 0.00 / Jahr</strong>
+  <p id="projT"></p>
+</div>
+</div>
+
+<style>
+.swap{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}
+.swap::-webkit-scrollbar{display:none}
+.item{flex:0 0 46%;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.item svg{width:34px;height:34px;color:var(--mint)}
+.item strong{display:block;font-size:26px;font-weight:800;margin-top:6px}
+.item span{font-size:13px;color:var(--mute)}
+.foot{color:var(--ash);font-size:12px;text-align:center;margin:26px 0 0}
+</style>
+<div class="wrap">
+<h2>Dafür hättest du bekommen</h2>
+<div class="swap num" id="swap"></div>
+<p class="foot">Daten bleiben nur auf diesem Gerät gespeichert. Backup unter Einstellungen.</p>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.open{display:flex}
+.panel{width:100%;max-width:520px;background:#0b1715;border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 20px);max-height:88vh;overflow:auto}
+.panel h3{margin:0 0 14px;font-size:20px;font-weight:800}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row label{font-size:15px}
+.row input[type=number]{width:110px;font:16px Sora,sans-serif;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:10px;text-align:right}
+.pill{min-height:44px;padding:10px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.pill.danger{color:#ff6b5a;border-color:#4a1f1a}
+.pill.go{background:var(--mint);border-color:var(--mint);color:#04211a;font-weight:600}
+textarea{width:100%;height:90px;margin-top:10px;font:13px/1.4 ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;-webkit-user-select:text;user-select:text}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translate(-50%,120px);background:#13302b;border:1px solid var(--line);padding:12px 18px;border-radius:14px;font-size:14px;transition:transform .3s;z-index:10}
+.toast.show{transform:translate(-50%,0)}
+</style>
+<div class="sheet" id="sheet">
+  <div class="panel" role="dialog" aria-label="Einstellungen">
+    <h3>Einstellungen</h3>
+    <div class="row"><label for="price">Preis pro Snus (CHF)</label><input id="price" type="number" step="0.05" min="0" inputmode="decimal"></div>
+    <div class="row"><label for="per">Snus pro Dose</label><input id="per" type="number" step="1" min="1" inputmode="numeric"></div>
+    <div class="row"><label for="goal">Tageslimit (Stück, 0 = aus)</label><input id="goal" type="number" step="1" min="0" inputmode="numeric"></div>
+    <div class="row"><span>Backup</span><button class="pill" id="exp">Kopieren</button></div>
+    <textarea id="io" placeholder="Hier ein Backup einfügen, um es wiederherzustellen"></textarea>
+    <div class="row" style="border:0"><button class="pill" id="imp">Backup laden</button><button class="pill danger" id="reset">Alles löschen</button></div>
+    <p class="note">Preisänderungen gelten nur für neue Einträge. Bisherige behalten ihren Preis.</p>
+    <div class="row" style="border:0;justify-content:flex-end"><button class="pill go" id="close">Fertig</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const KEY='snuskonto.v1';
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const chf=v=>'CHF '+fmt.format(v);
+let S={ev:[],price:0.4,per:20,goal:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const dayStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x.getTime()};
+const sum=a=>a.reduce((s,e)=>s+e[1],0);
+const since=t=>S.ev.filter(e=>e[0]>=t);
+
+const ITEMS=[
+ ['Kaffees','à CHF 4.50',4.5,'<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M11 3v2"/>'],
+ ['Döner','à CHF 12.–',12,'<path d="M4 9c0-3 4-5 8-5s8 2 8 5H4zM4 13h16M5 17h14l-1 3H6z"/>'],
+ ['Kinotickets','à CHF 19.–',19,'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 6v12M15 6v12"/>'],
+ ['Pizzen','à CHF 22.–',22,'<path d="M12 3l9 16H3zM9 13h.01M13 11h.01M12 16h.01"/>'],
+ ['Monate Netflix','à CHF 18.90',18.9,'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'],
+ ['PS5-Games','à CHF 79.–',79,'<path d="M6 9h12a4 4 0 0 1 3 6l-1 2a2 2 0 0 1-3 0l-2-2H9l-2 2a2 2 0 0 1-3 0l-1-2a4 4 0 0 1 3-6zM8 12v2M7 13h2M16 12h.01M18 13h.01"/>'],
+ ['GA-Monate 2. Kl.','à CHF 340.–',340,'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21l2-3M16 21l-2-3M8 14h.01M16 14h.01"/>'],
+];
+
+function render(){
+ const now=Date.now(),t0=dayStart(now);
+ const d=new Date(t0);const wk=t0-((d.getDay()+6)%7)*864e5;
+ const mo=new Date(d.getFullYear(),d.getMonth(),1).getTime();
+ const today=since(t0),week=since(wk),month=since(mo);
+ const total=sum(S.ev),n=S.ev.length,per=Math.max(1,S.per|0);
+ countTo($('total'),total);
+ $('todayN').textContent=today.length;
+ $('todayC').textContent=chf(sum(today));
+ // Dose
+ const inCan=n%per,canNo=Math.floor(n/per)+1;
+ $('can').innerHTML=`Dose <b>${canNo}</b> · ${inCan} / ${per}`;
+ $('ring').style.strokeDashoffset=289*(1-inCan/per);
+ const last7=since(t0-6*864e5);
+ const days7=Math.max(1,Math.min(7,n?Math.ceil((now-S.ev[0][0])/864e5):1));
+ const avgN=last7.length/days7,avgC=sum(last7)/days7;
+ const over=S.goal>0&&today.length>S.goal;
+ $('tiles').innerHTML=[
+  ['Heute',today.length+' Stk',S.goal>0?`Limit ${S.goal}`+(over?' überschritten':''):chf(sum(today)),over],
+  ['Diese Woche',chf(sum(week)),week.length+' Stück'],
+  ['Dieser Monat',chf(sum(month)),month.length+' Stück'],
+  ['Ø pro Tag',avgN.toFixed(1)+' Stk',chf(avgC)],
+  ['Dosen total',(n/per).toFixed(1),Math.floor(n/per)+' leer'],
+  ['Ø pro Dose',avgN?((per/avgN).toFixed(1)+' Tage'):'–','bei deinem Tempo'],
+ ].map(([a,b,c,h])=>`<div class="tile${h?' hot':''}"><small>${a}</small><strong>${b}</strong><span>${c}</span></div>`).join('');
+ const cols=[];for(let i=13;i>=0;i--){const s=t0-i*864e5;cols.push({s,n:S.ev.filter(e=>e[0]>=s&&e[0]<s+864e5).length})}
+ const max=Math.max(1,...cols.map(c=>c.n));
+ const wd=['So','Mo','Di','Mi','Do','Fr','Sa'];
+ $('bars').innerHTML=cols.map((c,i)=>`<div class="bar${i==13?' now':''}" style="height:${c.n/max*100}%">${c.n?`<em>${c.n}</em>`:''}</div>`).join('');
+ $('days').innerHTML=cols.map((c,i)=>`<span class="${i==13?'now':''}">${wd[new Date(c.s).getDay()]}</span>`).join('');
+ $('projY').textContent=chf(avgC*365)+' / Jahr';
+ $('projT').textContent=avgN?`≈ ${Math.round(avgN*365).toLocaleString('de-CH')} Snus · ${Math.round(avgN*365/per)} Dosen · ${chf(avgC*30.4)} pro Monat`:'Noch zu wenig Daten';
+ $('swap').innerHTML=ITEMS.map(([nm,p,v,ic])=>`<div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><strong>${(total/v).toFixed(total/v<10?1:0)}</strong><span>${nm} ${p}</span></div>`).join('');
+ $('undo').disabled=!n;
+ tick();
+}
+
+let shown=0,raf;
+function countTo(el,to){
+ cancelAnimationFrame(raf);const from=shown,st=performance.now();
+ const step=t=>{const k=Math.min(1,(t-st)/450),v=from+(to-from)*(1-(1-k)**3);el.textContent=fmt.format(v);shown=v;if(k<1)raf=requestAnimationFrame(step);else shown=to};
+ raf=requestAnimationFrame(step);
+}
+
+function tick(){
+ if(!S.ev.length){$('since').textContent='Noch kein Snus erfasst';return}
+ let s=Math.floor((Date.now()-S.ev[S.ev.length-1][0])/1000);
+ const h=Math.floor(s/3600),m=Math.floor(s%3600/60);s%=60;
+ const p=(h?h+'h ':'')+(h||m?m+'m ':'')+s+'s';
+ $('since').innerHTML='Letzter vor <b class="num">'+p+'</b>';
+}
+setInterval(tick,1000);
+
+function fx(){
+ const st=$('stage'),r=st.getBoundingClientRect();
+ for(let i=0;i<14;i++){const p=document.createElement('div');p.className='frost';const a=i/14*Math.PI*2,dist=90+Math.random()*50;p.style.left=(r.width/2-4)+'px';p.style.top=(r.height/2-4)+'px';p.style.setProperty('--dx',Math.cos(a)*dist+'px');p.style.setProperty('--dy',Math.sin(a)*dist+'px');st.appendChild(p);setTimeout(()=>p.remove(),1300)}
+ const t=document.createElement('div');t.className='plus num';t.textContent='+'+fmt.format(S.price);t.style.top=(r.height*0.12)+'px';st.appendChild(t);setTimeout(()=>t.remove(),1200);
+ const b=$('hitBtn');b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');
+ try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+}
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2000)}
+
+$('hitBtn').addEventListener('click',()=>{
+ S.ev.push([Date.now(),S.price]);save();fx();render();
+ const per=Math.max(1,S.per|0),n=S.ev.length,today=since(dayStart(Date.now())).length;
+ if(n%per===0)toast('Dose '+(n/per)+' ist leer');
+ else if(S.goal>0&&today===S.goal+1)toast('Tageslimit von '+S.goal+' überschritten');
+});
+$('undo').addEventListener('click',()=>{if(!S.ev.length)return;S.ev.pop();save();render();toast('Letzter Eintrag entfernt')});
+
+const sheet=$('sheet');
+$('openSet').addEventListener('click',()=>{$('price').value=S.price.toFixed(2);$('per').value=S.per;$('goal').value=S.goal||0;$('io').value='';sheet.classList.add('open')});
+let armed=false;
+const close=()=>{sheet.classList.remove('open');armed=false;$('reset').textContent='Alles löschen'};
+$('close').addEventListener('click',close);
+sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
+$('price').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(v>=0){S.price=Math.round(v*100)/100;save();render()}});
+$('per').addEventListener('change',e=>{const v=parseInt(e.target.value)||20;S.per=Math.max(1,v);save();render()});
+$('goal').addEventListener('change',e=>{const v=parseInt(e.target.value)||0;S.goal=Math.max(0,v);save();render()});
+$('exp').addEventListener('click',async()=>{const txt=JSON.stringify(S);$('io').value=txt;try{await navigator.clipboard.writeText(txt);toast('Backup kopiert')}catch(e){$('io').select();toast('Text markiert – bitte kopieren')}});
+$('imp').addEventListener('click',()=>{try{const o=JSON.parse($('io').value);if(!Array.isArray(o.ev))throw 0;S={ev:o.ev,price:+o.price||0.4,per:+o.per||20,goal:+o.goal||0};shown=0;save();render();toast('Backup geladen');close()}catch(e){toast('Ungültiges Backup')}});
+$('reset').addEventListener('click',()=>{if(!armed){armed=true;$('reset').textContent='Wirklich? Nochmals tippen';return}S.ev=[];save();shown=0;render();close();toast('Alles gelöscht')});
+
+// Homescreen-Icon erzeugen
+try{const c=document.createElement('canvas');c.width=c.height=180;const g=c.getContext('2d');
+ g.fillStyle='#071211';g.fillRect(0,0,180,180);
+ const rg=g.createRadialGradient(90,90,10,90,90,90);rg.addColorStop(0,'rgba(62,230,181,.55)');rg.addColorStop(1,'rgba(62,230,181,0)');g.fillStyle=rg;g.fillRect(0,0,180,180);
+ g.fillStyle='#f2fbf8';g.beginPath();g.roundRect?g.roundRect(35,62,110,56,28):g.rect(35,62,110,56);g.fill();
+ g.strokeStyle='#3ee6b5';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(55,90);g.bezierCurveTo(75,78,95,102,125,90);g.stroke();
+ $('ati').href=c.toDataURL('image/png')}catch(e){}
+
+render();
+}
+</script>
+</body>
+</html>
